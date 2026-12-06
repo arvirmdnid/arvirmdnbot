@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jadi Bot | arvirmdn.botv0.1</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="/">arvirmdn.botv0.1</a>
+      <nav>
+        <a href="/">Home</a>
+        <a class="active" href="/jadibot.html">Jadi Bot</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>Jadi Bot</h1>
+    <p class="lead">Masukkan nomor WhatsApp-mu untuk mendapat kode pairing.</p>
+
+    <div class="card">
+      <label for="number">Nomor WhatsApp</label>
+      <input id="number" type="tel" inputmode="numeric" placeholder="628123456789" autocomplete="off">
+      <p class="hint">Boleh diawali 08 atau 62. Hanya angka.</p>
+      <button class="btn" id="go">Dapatkan kode</button>
+      <div id="error"></div>
+    </div>
+
+    <div class="card" id="result">
+      <div>Kode pairing kamu</div>
+      <div id="code"></div>
+      <ol>
+        <li>Buka WhatsApp di HP.</li>
+        <li>Masuk ke Pengaturan, lalu Perangkat tertaut.</li>
+        <li>Pilih Tautkan perangkat, lalu Tautkan dengan nomor telepon.</li>
+        <li>Masukkan kode di atas.</li>
+      </ol>
+    </div>
+
+    <p class="note">Dengan menautkan, bot berjalan di nomor WhatsApp-mu. Gunakan nomor yang kamu percaya dan pahami risikonya. Kamu bisa mencabut tautan kapan saja dari menu Perangkat tertaut.</p>
+  </main>
+
+  <footer><div class="wrap">arvirmdn.botv0.1</div></footer>
+
+  <script src="config.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function normalize(raw) {
+      let n = raw.replace(/\D/g, "");
+      if (n.startsWith("0")) n = "62" + n.slice(1);
+      return n;
+    }
+
+    function showError(msg) {
+      $("error").textContent = msg;
+      $("error").style.display = "block";
+      $("result").style.display = "none";
+    }
+
+    $("go").addEventListener("click", async () => {
+      $("error").style.display = "none";
+      const number = normalize($("number").value);
+
+      if (number.length < 10 || number.length > 15) {
+        return showError("Nomor tidak valid. Contoh: 628123456789");
+      }
+      if (!window.BOT_API) {
+        return showError("Backend belum disambungkan. Isi BOT_API di config.js.");
+      }
+
+      $("go").disabled = true;
+      $("go").textContent = "Memproses...";
+      try {
+        const res = await fetch(window.BOT_API.replace(/\/$/, "") + "/jadibot", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ number }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.code) throw new Error(data.error || "Gagal mendapatkan kode.");
+        $("code").textContent = data.code;
+        $("result").style.display = "block";
+      } catch (e) {
+        showError(e.message || "Gagal terhubung ke server.");
+      } finally {
+        $("go").disabled = false;
+        $("go").textContent = "Dapatkan kode";
+      }
+    });
+  </script>
+</body>
+</html>
